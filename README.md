@@ -13,11 +13,11 @@ It was agent-tools' `cluster` package until shared packages got repositories of 
 ## Using it
 
 ```text
-require github.com/romaine-life/cluster v0.1.0
+require forgejo.romaine.life/romaine-life/cluster v0.1.0
 ```
 
 ```go
-import "github.com/romaine-life/cluster"
+import "forgejo.romaine.life/romaine-life/cluster"
 
 watch := cluster.NewWatch(token, wanted, listed, changed)
 ```
