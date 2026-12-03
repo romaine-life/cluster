@@ -1,0 +1,8 @@
+[package]
+name = "cluster"
+version = "0.1.0"
+edition = "2024"
+description = "The Go package forgejo.romaine.life/romaine-life/cluster in Rust; its parts follow (ATT-97)"
+license = "MIT"
+repository = "https://forgejo.romaine.life/romaine-life/cluster"
+publish = false
