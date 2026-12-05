@@ -250,7 +250,7 @@ dependencies = [
 [[package]]
 name = "gojson"
 version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ordos/gojson?tag=v0.1.1#5e08e9f9001a47bfd3cecebdd4e50c631318876a"
+source = "git+https://forgejo.romaine.life/ordos/gojson?tag=v0.1.0#def8d9d9c4c131876fff612f879ad99a5e05a18e"
 dependencies = [
  "base64",
  "serde",

@@ -9,7 +9,7 @@ publish = false
 
 [dependencies]
 # Each answer read as Go's encoding/json reads it.
-gojson = { git = "https://forgejo.romaine.life/ordos/gojson", tag = "v0.1.1" }
+gojson = { git = "https://forgejo.romaine.life/ordos/gojson", tag = "v0.1.0" }
 # Calls, and Cancel to end a watch as Go's context did (ATT-106).
 netclient = { git = "https://forgejo.romaine.life/ordos/netclient", tag = "v0.1.8" }
 serde = { version = "1.0.229", features = ["derive"] }
