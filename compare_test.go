@@ -195,7 +195,7 @@ func cmpStrs(r *rand.Rand, each func() string) string {
 func cmpRepo(r *rand.Rand) string {
 	return `"` + cmpPick(r, []string{
 		"https://forgejo.romaine.life/o/web.git", "https://forgejo.romaine.life/o/api", "https://forgejo.romaine.life/o/api/",
-		"https://github.com/romaine-life/auth.git", "https://github.com/a/b/c", "https://example.com/o/web.git",
+		"https://forgejo.romaine.life/ordos/auth.git", "https://github.com/a/b/c", "https://example.com/o/web.git",
 		"https://forgejo.romaine.life/web", "http://forgejo.romaine.life/o/web.git", "",
 	}) + `"`
 }

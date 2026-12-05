@@ -1,3 +1,3 @@
-module forgejo.romaine.life/romaine-life/cluster
+module forgejo.romaine.life/ordos/cluster
 
 go 1.26.1

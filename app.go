@@ -151,7 +151,7 @@ func (r application) app() App {
 
 // forgeRepo is "owner/name" for a Forgejo repo URL, or for a GitHub one: an app on AKS
 // syncs from the GitHub copy of the Forgejo repo of the same owner and name, whose commits
-// are the same (infra-bootstrap's auth, from github.com/romaine-life/auth, AGT-64).
+// are the same (infra-bootstrap's auth, from forgejo.romaine.life/ordos/auth, AGT-64).
 func forgeRepo(u string) (string, bool) {
 	rest, ok := strings.CutPrefix(u, "https://"+forgeHost+"/")
 	if !ok {
