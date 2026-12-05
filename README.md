@@ -1,5 +1,9 @@
 # cluster
 
+> A library of [ordos](https://forgejo.romaine.life/ordos/ordos): ordos is its first consumer,
+> and what ordos needs decides a change here. Repositories outside ordos use it too, from
+> `forgejo.romaine.life/ordos/cluster`; what they need comes second.
+
 Reads the home cluster's Argo CD Applications, which say what the cluster runs from each repo, so a
 delivery can wait for the cluster to run a change
 ([AGENT-234](https://openproject.home.romaine.life/wp/AGENT-234)). `NewArgo` reads them through Argo
@@ -13,23 +17,23 @@ It was agent-tools' `cluster` package until shared packages got repositories of 
 ## Using it
 
 ```text
-require forgejo.romaine.life/romaine-life/cluster v0.1.0
+require forgejo.romaine.life/ordos/cluster v0.1.0
 ```
 
 ```go
-import "forgejo.romaine.life/romaine-life/cluster"
+import "forgejo.romaine.life/ordos/cluster"
 
 watch := cluster.NewWatch(token, wanted, listed, changed)
 ```
 
 **Rust** (`cluster`, by git tag): a Rust crate (`rust/`) beside the Go module with the same
-behaviour, taken as [netclient](https://forgejo.romaine.life/romaine-life/netclient) is. The Go
+behaviour, taken as [netclient](https://forgejo.romaine.life/ordos/netclient) is. The Go
 goes when its last Go user has converted
 ([ATT-52](https://openproject.home.romaine.life/wp/ATT-52),
 [ATT-97](https://openproject.home.romaine.life/wp/ATT-97)).
 
 ```toml
-cluster = { git = "https://forgejo.romaine.life/romaine-life/cluster", tag = "v…" }
+cluster = { git = "https://forgejo.romaine.life/ordos/cluster", tag = "v…" }
 ```
 
 ```rust
@@ -48,7 +52,7 @@ let apps = watch.apps()?; // every app as last read, by name
 | `App` with `Revision`, `From`, `Tag`; `Source` | `App` with `revision`, `from`, `tag`; `Source`; `images` is an `Option`, as Go's nil list reads apart from an empty one |
 
 Each answer is read as Go's `encoding/json` reads it, through
-[gojson](https://forgejo.romaine.life/romaine-life/gojson), and lines are split as Go's
+[gojson](https://forgejo.romaine.life/ordos/gojson), and lines are split as Go's
 scanner splits them, up to its 4 MB and 16 MB limits. Calls go through netclient, one
 attempt each as Go's plain client made them, the run's own pauses retrying; a run's
 `Cancel` ends a call where it is, as Go's context did, and an Argo CD stream is ended

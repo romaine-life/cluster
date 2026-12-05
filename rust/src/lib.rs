@@ -1,4 +1,4 @@
-//! The Go package `forgejo.romaine.life/romaine-life/cluster` in Rust, beside it in this
+//! The Go package `forgejo.romaine.life/ordos/cluster` in Rust, beside it in this
 //! repository: reads the home cluster's Argo CD Applications, which say what the cluster
 //! runs from each repo, so a delivery can wait for the cluster to run a change
 //! (AGENT-234). [`Watch::new_argo`] reads them through Argo CD's own API on AKS;
@@ -225,7 +225,7 @@ impl Application {
 
 /// "owner/name" for a Forgejo repo URL, or for a GitHub one: an app on AKS syncs from the
 /// GitHub copy of the Forgejo repo of the same owner and name, whose commits are the same
-/// (infra-bootstrap's auth, from github.com/romaine-life/auth, AGT-64).
+/// (infra-bootstrap's auth, from forgejo.romaine.life/ordos/auth, AGT-64).
 pub(crate) fn forge_repo(u: &str) -> Option<String> {
     let rest = u
         .strip_prefix(&format!("https://{FORGE_HOST}/"))
