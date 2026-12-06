@@ -16,21 +16,12 @@ It was agent-tools' `cluster` package until shared packages got repositories of 
 
 ## Using it
 
-```text
-require forgejo.romaine.life/ordos/cluster v0.1.0
-```
-
-```go
-import "forgejo.romaine.life/ordos/cluster"
-
-watch := cluster.NewWatch(token, wanted, listed, changed)
-```
-
-**Rust** (`cluster`, by git tag): a Rust crate (`rust/`) beside the Go module with the same
-behaviour, taken as [netclient](https://forgejo.romaine.life/ordos/netclient) is. The Go
-goes when its last Go user has converted
-([ATT-52](https://openproject.home.romaine.life/wp/ATT-52),
-[ATT-97](https://openproject.home.romaine.life/wp/ATT-97)).
+The crate `cluster` (`rust/`), taken by git tag as
+[netclient](https://forgejo.romaine.life/ordos/netclient) is. It was converted from the Go
+module ([ATT-52](https://openproject.home.romaine.life/wp/ATT-52),
+[ATT-97](https://openproject.home.romaine.life/wp/ATT-97)), which went with
+[ORD-50](https://openproject.home.romaine.life/wp/ORD-50) once no Go program imported it;
+v0.1.5 is the last tag with it.
 
 ```toml
 cluster = { git = "https://forgejo.romaine.life/ordos/cluster", tag = "v…" }
@@ -71,21 +62,20 @@ request made is identical, three runs in a row.
 
 ## Testing
 
-`go test ./...` and `cargo test`, against local test servers; no cluster is reached.
+`cargo test`, against local test servers; no cluster is reached.
 
-The side-by-side comparison is kept in the repository and runs only when `CMP_DIR` names an
-empty folder: the Go writes the exchanges and its results there, then the Rust serves the
-same answers to its own list and watch and prints every difference.
+The side-by-side comparison runs only when `CMP_DIR` names an empty folder: the Go writes the
+exchanges and its results there, then the Rust serves the same answers to its own list and
+watch and prints every difference. The Go's recorder is `compare_test.go` at v0.1.5, run in a
+checkout of that tag:
 
 ```text
-CMP_DIR=<folder> go test -run 'TestCompare$' .
+git worktree add ../cluster-go v0.1.5
+(cd ../cluster-go && CMP_DIR=<folder> go test -run 'TestCompare$' .)
 CMP_DIR=<folder> cargo test compare_with_go -- --nocapture
 ```
 
 ## Shipping
 
-A library: the `release-module` topic in
-[pipeline-templates](https://forgejo.romaine.life/romaine-life/pipeline-templates)' `fleet.json`
-tags each merge that changes the code, and every fleet repository whose `go.mod` requires it
-gets a take-up. Forgejo pushes it to its public GitHub copy, which `proxy.golang.org` serves to
-builds outside CI.
+A library: the `release-module` topic tags each merge that changes the code, and a user takes
+the crate by that tag.
