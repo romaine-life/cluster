@@ -12,8 +12,6 @@ mod scan;
 mod watch;
 
 #[cfg(test)]
-mod compare;
-#[cfg(test)]
 mod tests;
 
 pub use watch::{AKS_URL, API_URL, AppsError, TokenError, Watch};

@@ -64,17 +64,6 @@ request made is identical, three runs in a row.
 
 `cargo test`, against local test servers; no cluster is reached.
 
-The side-by-side comparison runs only when `CMP_DIR` names an empty folder: the Go writes the
-exchanges and its results there, then the Rust serves the same answers to its own list and
-watch and prints every difference. The Go's recorder is `compare_test.go` at v0.1.5, run in a
-checkout of that tag:
-
-```text
-git worktree add ../cluster-go v0.1.5
-(cd ../cluster-go && CMP_DIR=<folder> go test -run 'TestCompare$' .)
-CMP_DIR=<folder> cargo test compare_with_go -- --nocapture
-```
-
 ## Shipping
 
 A library: the `release-module` topic tags each merge that changes the code, and a user takes

@@ -13,7 +13,3 @@ gojson = { git = "https://forgejo.romaine.life/ix/gojson" }
 # Calls, and Cancel to end a watch as Go's context did (ATT-106).
 netclient = { git = "https://forgejo.romaine.life/ix/netclient" }
 serde = { version = "1.0.229", features = ["derive"] }
-
-[dev-dependencies]
-# The side-by-side comparison with the Go reads its cases and answers (compare.rs).
-serde_json = "1.0.154"
