@@ -256,7 +256,7 @@ dependencies = [
 [[package]]
 name = "gojson"
 version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ordos/gojson#e438fe05d94c3f91463af18eb44126acbb3d1676"
+source = "git+https://forgejo.romaine.life/ix/gojson#e438fe05d94c3f91463af18eb44126acbb3d1676"
 dependencies = [
  "base64",
  "gostrings",
@@ -267,7 +267,7 @@ dependencies = [
 [[package]]
 name = "gostrings"
 version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ordos/gostrings?tag=v0.1.7#324b93a86544bc82c9b32c5fd41f71042534157a"
+source = "git+https://forgejo.romaine.life/ix/gostrings?tag=v0.1.7#324b93a86544bc82c9b32c5fd41f71042534157a"
 
 [[package]]
 name = "h2"
@@ -585,7 +585,7 @@ dependencies = [
 [[package]]
 name = "netclient"
 version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ordos/netclient#2af789c2092609dd7a3f988f4aa51f51f9118f5d"
+source = "git+https://forgejo.romaine.life/ix/netclient#2af789c2092609dd7a3f988f4aa51f51f9118f5d"
 dependencies = [
  "bytes",
  "fastrand",

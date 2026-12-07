@@ -1,8 +1,8 @@
 # cluster
 
-> A library of [ordos](https://forgejo.romaine.life/ordos/ordos): ordos is its first consumer,
+> A library of [ordos](https://forgejo.romaine.life/ix/ix): ordos is its first consumer,
 > and what ordos needs decides a change here. Repositories outside ordos use it too, from
-> `forgejo.romaine.life/ordos/cluster`; what they need comes second.
+> `forgejo.romaine.life/ix/cluster`; what they need comes second.
 
 Reads the home cluster's Argo CD Applications, which say what the cluster runs from each repo, so a
 delivery can wait for the cluster to run a change
@@ -17,14 +17,14 @@ It was agent-tools' `cluster` package until shared packages got repositories of 
 ## Using it
 
 The crate `cluster` (`rust/`), taken by git tag as
-[netclient](https://forgejo.romaine.life/ordos/netclient) is. It was converted from the Go
+[netclient](https://forgejo.romaine.life/ix/netclient) is. It was converted from the Go
 module ([ATT-52](https://openproject.home.romaine.life/wp/ATT-52),
 [ATT-97](https://openproject.home.romaine.life/wp/ATT-97)), which went with
 [ORD-50](https://openproject.home.romaine.life/wp/ORD-50) once no Go program imported it;
 v0.1.5 is the last tag with it.
 
 ```toml
-cluster = { git = "https://forgejo.romaine.life/ordos/cluster", tag = "v…" }
+cluster = { git = "https://forgejo.romaine.life/ix/cluster", tag = "v…" }
 ```
 
 ```rust
@@ -43,7 +43,7 @@ let apps = watch.apps()?; // every app as last read, by name
 | `App` with `Revision`, `From`, `Tag`; `Source` | `App` with `revision`, `from`, `tag`; `Source`; `images` is an `Option`, as Go's nil list reads apart from an empty one |
 
 Each answer is read as Go's `encoding/json` reads it, through
-[gojson](https://forgejo.romaine.life/ordos/gojson), and lines are split as Go's
+[gojson](https://forgejo.romaine.life/ix/gojson), and lines are split as Go's
 scanner splits them, up to its 4 MB and 16 MB limits. Calls go through netclient, one
 attempt each as Go's plain client made them, the run's own pauses retrying; a run's
 `Cancel` ends a call where it is, as Go's context did, and an Argo CD stream is ended

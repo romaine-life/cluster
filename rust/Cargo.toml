@@ -2,16 +2,16 @@
 name = "cluster"
 version = "0.1.7"
 edition = "2024"
-description = "Reads the home cluster's Argo CD Applications, as the Go package forgejo.romaine.life/ordos/cluster does"
+description = "Reads the home cluster's Argo CD Applications, as the Go package forgejo.romaine.life/ix/cluster does"
 license = "MIT"
-repository = "https://forgejo.romaine.life/ordos/cluster"
+repository = "https://forgejo.romaine.life/ix/cluster"
 publish = false
 
 [dependencies]
 # Each answer read as Go's encoding/json reads it.
-gojson = { git = "https://forgejo.romaine.life/ordos/gojson" }
+gojson = { git = "https://forgejo.romaine.life/ix/gojson" }
 # Calls, and Cancel to end a watch as Go's context did (ATT-106).
-netclient = { git = "https://forgejo.romaine.life/ordos/netclient" }
+netclient = { git = "https://forgejo.romaine.life/ix/netclient" }
 serde = { version = "1.0.229", features = ["derive"] }
 
 [dev-dependencies]
