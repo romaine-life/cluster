@@ -1,0 +1,12 @@
+# What cluster builds against (pipeline-templates suites/c/uses.mjs): a world component as
+# <owner/repo>, an outside library by its name on the world's list (ix/ix release/outside.pin).
+ix/base
+# Argo CD's answers read as JSON.
+ix/decl
+# The calls to the cluster's API and Argo CD's, and the cancels that end them.
+ix/netclient
+# The watch's locks and clock.
+ix/platform
+# platform's core.h names logline's levels in its log calls, so cluster reads logline's header
+# through it.
+ix/logline

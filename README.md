@@ -6,9 +6,9 @@
 
 Reads the home cluster's Argo CD Applications, which say what the cluster runs from each repo, so a
 delivery can wait for the cluster to run a change
-([AGENT-234](https://openproject.home.romaine.life/wp/AGENT-234)). `NewArgo` reads them through Argo
-CD's own API; `NewWatch` lists and watches them only while something wants the cluster, and passes
-on only the changes a delivery reads.
+([AGENT-234](https://openproject.home.romaine.life/wp/AGENT-234)). `cluster_watch_init_argo` reads
+them through Argo CD's own API on AKS; `cluster_watch_init` lists and watches them on the home
+cluster only while something wants the cluster, and passes on only the changes a delivery reads.
 
 It was agent-tools' `cluster` package until shared packages got repositories of their own
 ([AGT-85](https://openproject.home.romaine.life/wp/AGT-85),
@@ -16,55 +16,48 @@ It was agent-tools' `cluster` package until shared packages got repositories of 
 
 ## Using it
 
-The crate `cluster` (`rust/`), taken by git tag as
-[netclient](https://forgejo.romaine.life/ix/netclient) is. It was converted from the Go
-module ([ATT-52](https://openproject.home.romaine.life/wp/ATT-52),
-[ATT-97](https://openproject.home.romaine.life/wp/ATT-97)), which went with
-[ORD-50](https://openproject.home.romaine.life/wp/ORD-50) once no Go program imported it;
-v0.1.5 is the last tag with it.
+**C** (`include/cluster.h`, a component of the ix world, ORD-129, ORD-205; it replaced the Rust
+crate, which is in this repository's history up to `8e31a8d`). A world component builds it in
+through Ammon (`--with ix/cluster=<checkout>`, beside ix/base, ix/decl, ix/netclient and
+ix/platform):
 
-```toml
-cluster = { git = "https://forgejo.romaine.life/ix/cluster", tag = "v…" }
+```c
+#include "cluster.h"
+
+struct cluster_watch watch;
+cluster_watch_init(&watch, &(struct cluster_hooks){token, wanted, listed, changed, ctx});
+struct netclient_cancel *run = netclient_cancel_new();
+// on a thread of its own: cluster_watch_run(&watch, run);
+struct cluster_apps apps = {0};
+enum cluster_unread why;
+struct error err;
+if (cluster_watch_apps(&watch, &apps, &why, &err) == status_ok) { ... } // every app as last read, by name
+cluster_apps_drop(&apps);
 ```
 
-```rust
-let watch = std::sync::Arc::new(cluster::Watch::new(token, wanted, listed, changed));
-let run = netclient::Cancel::new();
-std::thread::spawn({ let (w, r) = (watch.clone(), run.clone()); move || w.run(&r) });
-let apps = watch.apps()?; // every app as last read, by name
-```
-
-| Go | Rust |
+| Rust | C |
 | --- | --- |
-| `NewWatch(token, wanted, listed, changed)`, `NewArgo(...)` | `Watch::new(...)`, `Watch::new_argo(...)`; `token` takes a `&netclient::Cancel` |
-| `w.Run(ctx)`, `w.Wake()`, `w.Apps()` | `w.run(&cancel)` (blocks), `w.wake()`, `w.apps()` |
-| `ErrNotRead`, `ErrAKSNotRead`, a wrapped read failure | `AppsError::NotRead`, `AksNotRead`, `CantRead(text)` (same words) |
-| `APIURL`, `AKSURL` (variables for tests), `w.HTTP` | `API_URL`, `AKS_URL`, `Watch::with_url`, `Watch::with_client` |
-| `App` with `Revision`, `From`, `Tag`; `Source` | `App` with `revision`, `from`, `tag`; `Source`; `images` is an `Option`, as Go's nil list reads apart from an empty one |
+| `Watch::new(token, wanted, listed, changed)`, `Watch::new_argo(...)` | `cluster_watch_init(w, hooks)`, `cluster_watch_init_argo(w, hooks)`: the four as functions of one `struct cluster_hooks` with one context; `cluster_watch_drop` |
+| `w.run(&cancel)` (blocks), `w.wake()`, `w.apps()` | `cluster_watch_run(w, cancel)`, `cluster_watch_wake(w)`, `cluster_watch_apps(w, &apps, &why, &err)` |
+| `AppsError::NotRead`, `AksNotRead`, `CantRead(text)` | `cluster_unread_not`, `_aks_not`, `_cant_read`, with the same words in `err` |
+| `API_URL`, `AKS_URL`, `Watch::with_url`, `Watch::with_client` | `CLUSTER_API_URL`, `CLUSTER_AKS_URL`, `w->url`, `w->http` |
+| `App` with `revision`, `from`, `tag`; `Source` | `struct cluster_app` (a decl record) with `cluster_app_revision`, `_from`, `_tag`; `struct cluster_source`; `images` is an opt list, as none reads apart from an empty one |
 
-Each answer is read as Go's `encoding/json` reads it, through
-[gojson](https://forgejo.romaine.life/ix/gojson), and lines are split as Go's
-scanner splits them, up to its 4 MB and 16 MB limits. Calls go through netclient, one
-attempt each as Go's plain client made them, the run's own pauses retrying; a run's
-`Cancel` ends a call where it is, as Go's context did, and an Argo CD stream is ended
-after 4 minutes by a child of it. Where Go's client had no limits, netclient bounds
-connecting (30 s) and waiting for headers (60 s); a list's body fails after 60 s with
-nothing arriving and a watch's after 5 minutes, past both the API's and the Gateway's own
-ends. It reads no proxy from the environment, which Go's client did.
+Each answer is read with [decl](https://forgejo.romaine.life/ix/decl), and lines are split as
+Go's scanner splits them, up to its 4 MB and 16 MB limits. Calls go through
+[netclient](https://forgejo.romaine.life/ix/netclient), one attempt each, the run's own pauses
+retrying; the run's cancel ends a call where it is, and an Argo CD stream is ended after 4
+minutes by a child of it. netclient bounds connecting (30 s) and waiting for headers (60 s); a
+list's body fails after 60 s with nothing arriving and a watch's after 5 minutes, past both the
+API's and the Gateway's own ends. The differences from the Rust are listed on
+[ORD-205](https://openproject.home.romaine.life/wp/ORD-205).
 
-Measured against the Go side by side on 606 generated exchanges (a list then a watch, of the
-cluster's API and of Argo CD's: apps with each field present, missing, null or of the wrong
-type, sources single and several, Forgejo and GitHub URLs; every event kind, bookmarks,
-expiries and other errors, server-sent `data:` framing, blank and damaged lines, CRLF; error
-statuses with long bodies, cut-short bodies, a refused connection, a token that fails; lines
-at and past the scanner's limits): every version, error, change passed on, app read and
-request made is identical, three runs in a row.
+## Who uses it
+
+strip-owner and pr, both in ordos. Their Rust is frozen with the rest of the Rust world (kb
+`rust-world-frozen-c-born-whole`); their C will name this repository with no tag, as no component
+inside ordos pins a neighbour's version (kb `world-components-no-version-pins`).
 
 ## Testing
 
-`cargo test`, against local test servers; no cluster is reached.
-
-## Shipping
-
-A library: the `release-module` topic tags each merge that changes the code, and a user takes
-the crate by that tag.
+The tests run in the Ammon build, against local test servers; no cluster is reached.
