@@ -7,6 +7,8 @@ ix/decl
 ix/netclient
 # The watch's locks and clock.
 ix/platform
+# The tests' stand-ins for the cluster's API and Argo CD (test/server.h; ORD-557).
+ix/serve
 # platform's core.h names logline's levels in its log calls, so cluster reads logline's header
 # through it.
 ix/logline
