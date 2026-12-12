@@ -52,26 +52,6 @@ list's body fails after 60 s with nothing arriving and a watch's after 5 minutes
 API's and the Gateway's own ends. The differences from the Rust are listed on
 [ORD-205](https://openproject.home.romaine.life/wp/ORD-205).
 
-### Asking Argo CD to refresh an app
-
-The home cluster's Argo CD reads Git only on Forgejo's push webhook, so a lost webhook leaves a
-landed change undeployed until someone clicks Refresh
-([ORD-1091](https://openproject.home.romaine.life/wp/ORD-1091)).
-`cluster_watch_refresh(w, cancel, token, app, &asked, &before, &err)` sets the app's
-`argocd.argoproj.io/refresh` annotation to `normal` with a merge patch, which is all Argo CD's own
-Refresh does. It signs in with the token it is given, which is strip-owner's own (OpenBao's for
-audience `argo-refresh`), not the watch's; the cluster lets that token change that annotation
-and nothing else (nelsong6/home-cluster `k8s/pc-access/refresh.yaml`). It asks nothing of a
-watch of AKS, whose Argo CD polls Git itself, or of an app the watch hasn't read. The app as the
-cluster answers is the watch's at once, and `before` gets when Argo CD had last compared it
-(`status.reconciledAt`).
-
-An app carries `refresh`, the annotation while a refresh waits, and `reconciled`. Argo CD drops
-the annotation in the same write that records the refresh's comparison, so the annotation's
-going is a change a delivery reads. `reconciled` changes on every comparison and is not one.
-`cluster_watch_events(w, cancel, app, &out, &err)` reads the cluster's events about an app,
-oldest first, a line each, with the watch's own token, for saying why a refresh didn't help.
-
 ## Who uses it
 
 strip-owner and pr, both in ordos. Their Rust is frozen with the rest of the Rust world (kb

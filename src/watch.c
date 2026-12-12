@@ -252,45 +252,36 @@ static void read_some(struct netclient_response *r, struct buf *out, size_t max)
     }
 }
 
-// A call to the API at the watch's url and path, answered 200, or why not. token is the bearer
-// token sent, "" for the watch's own; a body is sent as a JSON merge patch.
-STATUS static enum status call(struct cluster_watch *w, struct netclient_cancel *cancel, str method, str token,
-                               str path, const str *body, uint64_t idle_ms, struct netclient_response **out,
-                               struct cluster_failure *f) {
-    struct buf own, auth, url;
-    buf_init(&own, alloc_heap());
-    if (token.len == 0) {
-        if (w->hooks.token(w->hooks.ctx, cancel, &own, &f->err) != status_ok) {
-            buf_drop(&own);
-            f->expired = false;
-            return status_failed;
-        }
-        token = buf_str(&own);
+// A GET of the API, answered 200, or why not.
+STATUS static enum status get(struct cluster_watch *w, struct netclient_cancel *cancel, str query, uint64_t idle_ms,
+                              struct netclient_response **out, struct cluster_failure *f) {
+    struct buf token, auth, url;
+    buf_init(&token, alloc_heap());
+    if (w->hooks.token(w->hooks.ctx, cancel, &token, &f->err) != status_ok) {
+        buf_drop(&token);
+        f->expired = false;
+        return status_failed;
     }
     buf_init(&auth, alloc_heap());
     buf_init(&url, alloc_heap());
     buf_format(&auth, "Bearer %.*s", (int)token.len, token.ptr);
     buf_put(&url, buf_str(&w->url));
-    buf_put(&url, path);
-    struct netclient_header h[] = {
-        {STR("Authorization"), buf_str(&auth)},
-        {STR("Content-Type"), STR("application/merge-patch+json")},
-    };
+    if (!w->argo) {
+        buf_put(&url, STR(APPLICATIONS));
+    }
+    buf_put(&url, query);
+    struct netclient_header h = {STR("Authorization"), buf_str(&auth)};
     struct netclient_request req = {
-        .method = method,
+        .method = STR("GET"),
         .url = buf_str(&url),
-        .headers = h,
-        .header_count = body != nullptr ? 2 : 1,
-        .has_body = body != nullptr,
-        .body = body != nullptr ? *body : STR(""),
-        // Setting an annotation to the value it has is harmless twice.
-        .replay = netclient_replay_idempotent,
+        .headers = &h,
+        .header_count = 1,
         .cancel = cancel,
         .idle_ms = idle_ms,
     };
     struct netclient_error ne;
     enum status s = netclient_send(w->http, &req, out, &ne);
-    buf_drop(&own);
+    buf_drop(&token);
     buf_drop(&auth);
     buf_drop(&url);
     if (s != status_ok) {
@@ -301,127 +292,22 @@ STATUS static enum status call(struct cluster_watch *w, struct netclient_cancel 
     if (status == 200) {
         return status_ok;
     }
-    struct buf answer;
-    buf_init(&answer, alloc_heap());
-    read_some(*out, &answer, 512);
+    struct buf body;
+    buf_init(&body, alloc_heap());
+    read_some(*out, &body, 512);
     if (status == 410) {
         f->expired = true;
         error_set(&f->err, "the watch's version expired");
         s = status_failed;
     } else {
         str line = netclient_response_status_line(*out);
-        str trimmed = cluster_trim_space(buf_str(&answer));
+        str trimmed = cluster_trim_space(buf_str(&body));
         s = fail(f, "%s answered %.*s: %.*s", place(w), (int)line.len, line.ptr, (int)trimmed.len, trimmed.ptr);
     }
-    buf_drop(&answer);
+    buf_drop(&body);
     netclient_response_free(*out);
     *out = nullptr;
     return s;
-}
-
-// A GET of the Applications (Argo CD's API names its own path in query), with the watch's token.
-STATUS static enum status get(struct cluster_watch *w, struct netclient_cancel *cancel, str query, uint64_t idle_ms,
-                              struct netclient_response **out, struct cluster_failure *f) {
-    struct buf path;
-    buf_init(&path, alloc_heap());
-    if (!w->argo) {
-        buf_put(&path, STR(APPLICATIONS));
-    }
-    buf_put(&path, query);
-    enum status s = call(w, cancel, STR("GET"), STR(""), buf_str(&path), nullptr, idle_ms, out, f);
-    buf_drop(&path);
-    return s;
-}
-
-// A call's whole answer read as decl reads one value, or why not; what says what was asked.
-STATUS static enum status read_answer(struct netclient_response *resp, const struct decl_type *decl, void *out,
-                                      const char *what, struct error *err) {
-    struct buf data;
-    buf_init(&data, alloc_heap());
-    struct netclient_error read_err;
-    enum status s = netclient_response_read_all(resp, &data, &read_err);
-    netclient_response_free(resp);
-    if (s != status_ok) {
-        str text = netclient_error_text(&read_err);
-        error_set(err, "reading %s: %.*s", what, (int)text.len, text.ptr);
-    } else {
-        struct error why;
-        s = decl_json_read(decl, buf_str(&data), out, alloc_heap(), &why);
-        if (s != status_ok) {
-            error_set(err, "reading %s: %s", what, why.text);
-        }
-    }
-    buf_drop(&data);
-    return s;
-}
-
-static void apply(struct cluster_watch *w, str kind, struct cluster_app *a);
-
-STATUS enum status cluster_watch_refresh(struct cluster_watch *w, struct netclient_cancel *cancel, str token, str app,
-                                         bool *asked, struct buf *before, struct error *err) {
-    *asked = false;
-    if (w->argo) {
-        return status_ok;
-    }
-    platform_mutex_lock(&w->state_lock);
-    bool found = false;
-    if (w->read) {
-        (void)apps_find(&w->apps, app, &found);
-    }
-    platform_mutex_unlock(&w->state_lock);
-    if (!found) {
-        return status_ok;
-    }
-    struct buf path;
-    buf_init(&path, alloc_heap());
-    buf_format(&path, APPLICATIONS "/%.*s", (int)app.len, app.ptr);
-    str body = STR("{\"metadata\":{\"annotations\":{\"" CLUSTER_REFRESH_KEY "\":\"" CLUSTER_REFRESH_NORMAL "\"}}}");
-    struct netclient_response *resp;
-    struct cluster_failure f = {0};
-    enum status s = call(w, cancel, STR("PATCH"), token, buf_str(&path), &body, 0, &resp, &f);
-    buf_drop(&path);
-    if (s != status_ok) {
-        error_set(err, "asking Argo CD to refresh %.*s: %s", (int)app.len, app.ptr, f.err.text);
-        return status_failed;
-    }
-    *asked = true;
-    struct cluster_application got = {0};
-    if (read_answer(resp, &cluster_application_decl, &got, "the refreshed app", err) != status_ok) {
-        // Asked, all the same: the watch reads the app as it changes.
-        buf_put(before, STR(""));
-        return status_ok;
-    }
-    struct cluster_app a;
-    cluster_application_app(&got, &a);
-    buf_put(before, buf_str(&a.reconciled));
-    decl_drop(&cluster_application_decl, &got);
-    apply(w, STR("MODIFIED"), &a);
-    return status_ok;
-}
-
-STATUS enum status cluster_watch_events(struct cluster_watch *w, struct netclient_cancel *cancel, str app,
-                                        struct buf *out, struct error *err) {
-    struct buf path;
-    buf_init(&path, alloc_heap());
-    buf_format(&path,
-               "/api/v1/namespaces/argocd/events?fieldSelector=involvedObject.kind%%3DApplication%%2C"
-               "involvedObject.name%%3D%.*s",
-               (int)app.len, app.ptr);
-    struct netclient_response *resp;
-    struct cluster_failure f = {0};
-    enum status s = call(w, cancel, STR("GET"), STR(""), buf_str(&path), nullptr, 0, &resp, &f);
-    buf_drop(&path);
-    if (s != status_ok) {
-        error_set(err, "reading %.*s's events: %s", (int)app.len, app.ptr, f.err.text);
-        return status_failed;
-    }
-    struct cluster_kube_events events = {0};
-    if (read_answer(resp, &cluster_kube_events_decl, &events, "the app's events", err) != status_ok) {
-        return status_failed;
-    }
-    cluster_events_lines(&events, out);
-    decl_drop(&cluster_kube_events_decl, &events);
-    return status_ok;
 }
 
 STATUS enum status cluster_watch_list(struct cluster_watch *w, struct netclient_cancel *run, struct buf *version,

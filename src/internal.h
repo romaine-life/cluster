@@ -9,8 +9,7 @@
 
 #define CLUSTER_METADATA(X)                                                                                            \
     X(string, name, "name")                                                                                            \
-    X(string, resource_version, "resourceVersion")                                                                     \
-    X(map(string), annotations, "annotations")
+    X(string, resource_version, "resourceVersion")
 DECL_RECORD(cluster_metadata, CLUSTER_METADATA);
 
 #define CLUSTER_REPO_URL(X) X(string, repo_url, "repoURL")
@@ -56,8 +55,7 @@ DECL_RECORD(cluster_summary, CLUSTER_SUMMARY);
     X(record(cluster_health), health, "health")                                                                        \
     X(opt(record(cluster_operation_state)), operation_state, "operationState")                                         \
     X(list(record(cluster_condition)), conditions, "conditions")                                                       \
-    X(record(cluster_summary), summary, "summary")                                                                     \
-    X(string, reconciled_at, "reconciledAt")
+    X(record(cluster_summary), summary, "summary")
 DECL_RECORD(cluster_status, CLUSTER_STATUS);
 
 #define CLUSTER_APPLICATION(X)                                                                                         \
@@ -109,20 +107,6 @@ DECL_RECORD(cluster_argo_error, CLUSTER_ARGO_ERROR);
     X(opt(record(cluster_argo_result)), result, "result")                                                              \
     X(opt(record(cluster_argo_error)), error, "error")
 DECL_RECORD(cluster_argo_event, CLUSTER_ARGO_EVENT);
-
-// The cluster's events about an object: why, what it said, and when it was last seen.
-#define CLUSTER_KUBE_EVENT(X)                                                                                          \
-    X(string, reason, "reason")                                                                                        \
-    X(string, message, "message")                                                                                      \
-    X(string, last_timestamp, "lastTimestamp")                                                                         \
-    X(string, event_time, "eventTime")
-DECL_RECORD(cluster_kube_event, CLUSTER_KUBE_EVENT);
-
-#define CLUSTER_KUBE_EVENTS(X) X(list(record(cluster_kube_event)), items, "items")
-DECL_RECORD(cluster_kube_events, CLUSTER_KUBE_EVENTS);
-
-// An event list's lines, oldest first, appended to out.
-void cluster_events_lines(struct cluster_kube_events *events, struct buf *out);
 
 // ---- Lines of a body as Go's bufio.Scanner gives them
 

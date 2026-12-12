@@ -26,8 +26,6 @@ DECL_DESCRIBE(cluster_error_status, CLUSTER_ERROR_STATUS, .defaulted = true);
 DECL_DESCRIBE(cluster_argo_result, CLUSTER_ARGO_RESULT, .defaulted = true);
 DECL_DESCRIBE(cluster_argo_error, CLUSTER_ARGO_ERROR, .defaulted = true);
 DECL_DESCRIBE(cluster_argo_event, CLUSTER_ARGO_EVENT, .defaulted = true);
-DECL_DESCRIBE(cluster_kube_event, CLUSTER_KUBE_EVENT, .defaulted = true);
-DECL_DESCRIBE(cluster_kube_events, CLUSTER_KUBE_EVENTS, .defaulted = true);
 
 static void put_copy(struct buf *to, str from) {
     buf_init(to, alloc_heap());
@@ -95,8 +93,6 @@ void cluster_app_copy(struct cluster_app *to, const struct cluster_app *from) {
     COPY_STRINGS(to->errors, from->errors);
     to->images.some = from->images.some;
     COPY_STRINGS(to->images.value, from->images.value);
-    put_copy(&to->refresh, buf_str(&from->refresh));
-    put_copy(&to->reconciled, buf_str(&from->reconciled));
 }
 
 void cluster_app_drop(struct cluster_app *a) {
@@ -141,7 +137,6 @@ bool cluster_app_same(const struct cluster_app *a, const struct cluster_app *b) 
            str_eq(buf_str(&a->operation), buf_str(&b->operation)) &&
            str_eq(buf_str(&a->operation_revision), buf_str(&b->operation_revision)) &&
            str_eq(buf_str(&a->operation_message), buf_str(&b->operation_message)) &&
-           str_eq(buf_str(&a->refresh), buf_str(&b->refresh)) &&
            same_strings(a->errors.items, a->errors.len, b->errors.items, b->errors.len) &&
            a->images.some == b->images.some &&
            same_strings(a->images.value.items, a->images.value.len, b->images.value.items, b->images.value.len);
@@ -185,13 +180,6 @@ void cluster_application_app(const struct cluster_application *from, struct clus
     push_string(&a->operation_message);
     a->images.some = s->summary.images.some;
     COPY_STRINGS(a->images.value, s->summary.images.value);
-    push_string(&a->refresh);
-    for (size_t i = 0; i < from->metadata.annotations.len; i++) {
-        if (str_eq(buf_str(&from->metadata.annotations.items[i].key), STR(CLUSTER_REFRESH_KEY))) {
-            buf_put(&a->refresh, buf_str(&from->metadata.annotations.items[i].value));
-        }
-    }
-    put_copy(&a->reconciled, buf_str(&s->reconciled_at));
 
     // One source's revision is sync.revision; several sources' are sync.revisions, in order.
     const struct buf *revisions = s->sync.revisions.items;
@@ -240,29 +228,5 @@ void cluster_application_app(const struct cluster_application *from, struct clus
         if (str_ends_with(buf_str(&s->conditions.items[i].type), STR("Error"))) {
             put_copy(DECL_PUSH(a->errors, alloc_heap()), buf_str(&s->conditions.items[i].message));
         }
-    }
-}
-
-// When an event was last seen: its lastTimestamp, or the eventTime of one written by the newer API.
-static str event_when(const struct cluster_kube_event *e) {
-    return e->last_timestamp.len > 0 ? buf_str(&e->last_timestamp) : buf_str(&e->event_time);
-}
-
-void cluster_events_lines(struct cluster_kube_events *events, struct buf *out) {
-    // Times are RFC 3339 in UTC, so they sort as text; few events, so an insertion sort.
-    struct cluster_kube_event *items = events->items.items;
-    for (size_t i = 1; i < events->items.len; i++) {
-        for (size_t j = i; j > 0; j--) {
-            if (str_compare(event_when(&items[j - 1]), event_when(&items[j])) <= 0) {
-                break;
-            }
-            struct cluster_kube_event t = items[j];
-            items[j] = items[j - 1];
-            items[j - 1] = t;
-        }
-    }
-    for (size_t i = 0; i < events->items.len; i++) {
-        const struct cluster_kube_event *e = &events->items.items[i];
-        buf_format(out, "%.*s: %.*s\n", (int)e->reason.len, e->reason.ptr, (int)e->message.len, e->message.ptr);
     }
 }

@@ -34,11 +34,7 @@ DECL_RECORD(cluster_source, CLUSTER_SOURCE);
 //   what it said;
 // - errors: its error conditions' messages (a manifest that won't render, say);
 // - images: its images, or none when Argo CD gave no list, which reads apart from an empty list
-//   when two looks at an app are compared;
-// - refresh: its argocd.argoproj.io/refresh annotation, a refresh asked of Argo CD and not yet
-//   done ("" for none), which Argo CD drops in the same write that records the refresh;
-// - reconciled: when Argo CD last compared it with Git (status.reconciledAt). Argo CD rewrites it
-//   on every comparison, so two looks that differ only here are the same to a delivery.
+//   when two looks at an app are compared.
 #define CLUSTER_APP(X)                                                                                                 \
     X(string, name, "name")                                                                                            \
     X(list(record(cluster_source)), sources, "sources")                                                                \
@@ -49,15 +45,8 @@ DECL_RECORD(cluster_source, CLUSTER_SOURCE);
     X(string, operation_revision, "operation_revision")                                                                \
     X(string, operation_message, "operation_message")                                                                  \
     X(list(string), errors, "errors")                                                                                  \
-    X(opt(list(string)), images, "images")                                                                             \
-    X(string, refresh, "refresh")                                                                                      \
-    X(string, reconciled, "reconciled")
+    X(opt(list(string)), images, "images")
 DECL_RECORD(cluster_app, CLUSTER_APP);
-
-// The annotation that asks Argo CD to read an app's Git again (its UI's Refresh), and the value
-// that asks for an ordinary refresh.
-#define CLUSTER_REFRESH_KEY "argocd.argoproj.io/refresh"
-#define CLUSTER_REFRESH_NORMAL "normal"
 
 // The commit the app last synced from repo, "" when it isn't built from it.
 str cluster_app_revision(const struct cluster_app *a, str repo);
@@ -140,18 +129,5 @@ STATUS enum status cluster_watch_apps(struct cluster_watch *w, struct cluster_ap
                                       struct error *err);
 // Lists and watches while something wants the cluster, until run ends.
 void cluster_watch_run(struct cluster_watch *w, struct netclient_cancel *run);
-
-// Asks Argo CD on the home cluster to refresh the app named app, signed in with token, which is
-// strip-owner's own (OpenBao's for audience argo-refresh), not the watch's: the cluster lets it
-// set the refresh annotation and nothing else (nelsong6/home-cluster k8s/pc-access/refresh.yaml,
-// ORD-1091). *asked is false, and nothing is sent, for a watch of AKS or an app the watch hasn't
-// read. Once asked, the app as the cluster answered is the watch's, passed on as a change, and
-// before gets when Argo CD had last compared it, which the refresh's own comparison changes.
-STATUS enum status cluster_watch_refresh(struct cluster_watch *w, struct netclient_cancel *cancel, str token, str app,
-                                         bool *asked, struct buf *before, struct error *err);
-// The home cluster's events about the app named app, oldest first, one "reason: message" a line,
-// appended to out, read with the watch's own token.
-STATUS enum status cluster_watch_events(struct cluster_watch *w, struct netclient_cancel *cancel, str app,
-                                        struct buf *out, struct error *err);
 
 #endif
