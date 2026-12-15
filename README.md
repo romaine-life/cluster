@@ -18,8 +18,8 @@ It was agent-tools' `cluster` package until shared packages got repositories of 
 
 **C** (`include/cluster.h`, a component of the ix world, ORD-129, ORD-205; it replaced the Rust
 crate, which is in this repository's history up to `8e31a8d`). A world component builds it in
-through Ammon (`--with ix/cluster=<checkout>`, beside ix/base, ix/decl, ix/netclient and
-ix/platform):
+through anvil/builder, beside ix/base, ix/decl, ix/netclient and
+ix/platform:
 
 ```c
 #include "cluster.h"
@@ -80,4 +80,4 @@ inside ordos pins a neighbour's version (kb `world-components-no-version-pins`).
 
 ## Testing
 
-The tests run in the Ammon build, against local test servers; no cluster is reached.
+The tests run in the build, against local test servers; no cluster is reached.

@@ -2,7 +2,7 @@
 // scan.rs's) against a stand-in cluster API and Argo CD on a local port (server.h).
 #include "cluster.h"
 
-#include <ammon_test.h>
+#include <test_harness.h>
 #include <stdio.h>
 #include <string.h>
 
