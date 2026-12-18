@@ -18,7 +18,7 @@ It was agent-tools' `cluster` package until shared packages got repositories of 
 
 **C** (`include/cluster.h`, a component of the ix world, ORD-129, ORD-205; it replaced the Rust
 crate, which is in this repository's history up to `8e31a8d`). A world component builds it in
-through anvil/builder, beside ix/base, ix/decl, ix/netclient and
+through ix/builder, beside ix/base, ix/decl, ix/netclient and
 ix/platform:
 
 ```c
