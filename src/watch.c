@@ -1,6 +1,7 @@
 // The watch: one list and then a watch of the cluster's Applications, for as long as something
 // wants them.
 #include "internal.h"
+#include "cluster_doors.h"
 #include "platform/core.h"
 
 #define APPLICATIONS "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications"
@@ -289,7 +290,11 @@ STATUS static enum status call(struct cluster_watch *w, struct netclient_cancel 
         .idle_ms = idle_ms,
     };
     struct netclient_error ne;
-    enum status s = netclient_send(w->http, &req, out, &ne);
+    // Through the watch's door (doors.h), or to a test's own server on loopback.
+    struct decl_door_test test;
+    bool stand_in = decl_door_stand_in(req.url, &test);
+    enum status s = w->argo ? cluster_door_argo(stand_in ? &test : nullptr, w->http, &req, out, &ne)
+                            : cluster_door_home(stand_in ? &test : nullptr, w->http, &req, out, &ne);
     buf_drop(&own);
     buf_drop(&auth);
     buf_drop(&url);
