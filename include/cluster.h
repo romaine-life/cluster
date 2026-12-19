@@ -102,8 +102,8 @@ enum cluster_unread : uint8_t {
 // Keeps the cluster's Applications as Argo CD reports them, by one list and then a watch, for as
 // long as something wants them. Nothing is asked of the cluster otherwise. cluster_watch_run blocks
 // on one thread while others call cluster_watch_apps and cluster_watch_wake. url and http may be
-// changed before it runs: http is a client of its own at first, one attempt per call, the run's own
-// pauses retrying (a replacement isn't freed by the watch).
+// changed before it runs: http is a client of its own at first, one attempt per call, the run's
+// retry_run trying again (a replacement isn't freed by the watch).
 struct cluster_watch {
     bool argo;
     struct buf url;
@@ -138,7 +138,9 @@ void cluster_watch_wake(struct cluster_watch *w);
 // apps: <why>".
 STATUS enum status cluster_watch_apps(struct cluster_watch *w, struct cluster_apps *out, enum cluster_unread *why,
                                       struct error *err);
-// Lists and watches while something wants the cluster, until run ends.
+// Lists and watches while something wants the cluster, until run ends. A failure is tried again
+// (ix/retry, 1 s doubling to 30 s) for 10 minutes; then it gives up, says why through
+// cluster_watch_apps, and waits for a wake.
 void cluster_watch_run(struct cluster_watch *w, struct netclient_cancel *run);
 
 // Asks Argo CD on the home cluster to refresh the app named app, signed in with token, which is

@@ -45,8 +45,9 @@ cluster_apps_drop(&apps);
 
 Each answer is read with [decl](https://forgejo.romaine.life/ix/decl), and lines are split as
 Go's scanner splits them, up to its 4 MB and 16 MB limits. Calls go through
-[netclient](https://forgejo.romaine.life/ix/netclient), one attempt each, the run's own pauses
-retrying; the run's cancel ends a call where it is, and an Argo CD stream is ended after 4
+[netclient](https://forgejo.romaine.life/ix/netclient), one attempt each. The run tries again
+with [retry](https://forgejo.romaine.life/ix/retry)'s `retry_run`, pausing 1 s doubling to 30 s; after
+10 minutes of failing it gives up, says why, and waits for the next wake. The run's cancel ends a call where it is, and an Argo CD stream is ended after 4
 minutes by a child of it. netclient bounds connecting (30 s) and waiting for headers (60 s); a
 list's body fails after 60 s with nothing arriving and a watch's after 5 minutes, past both the
 API's and the Gateway's own ends. The differences from the Rust are listed on

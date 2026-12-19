@@ -3,6 +3,7 @@
 #include "internal.h"
 #include "cluster_doors.h"
 #include "platform/core.h"
+#include <retry.h>
 
 #define APPLICATIONS "/apis/argoproj.io/v1alpha1/namespaces/argocd/applications"
 
@@ -18,8 +19,20 @@ static constexpr uint64_t watch_for_ms = 4ULL * 60 * 1000;
 // limit, so this one is past both, at the Gateway's own 5 minutes.
 static constexpr uint64_t watch_idle_ms = 5ULL * 60 * 1000;
 
-// The most the pause between attempts to reach the cluster grows to.
+// Reaching the cluster again after a failure: the pause doubles from 1 s to 30 s, and after 10
+// minutes of failing the watch gives up, says why, and waits until something asks for the apps
+// again (cluster_watch_wake: a delivery asked for, or a delivery's timed look).
+static constexpr uint64_t retry_first_ms = 1000;
 static constexpr uint64_t retry_most_ms = 30ULL * 1000;
+static constexpr uint64_t retry_limit_ms = 10ULL * 60 * 1000;
+static const struct retry_plan reach_home = {.what = STR("reaching the cluster"),
+                                             .limit_ms = retry_limit_ms,
+                                             .first_pause_ms = retry_first_ms,
+                                             .max_pause_ms = retry_most_ms};
+static const struct retry_plan reach_aks = {.what = STR("reaching AKS"),
+                                            .limit_ms = retry_limit_ms,
+                                            .first_pause_ms = retry_first_ms,
+                                            .max_pause_ms = retry_most_ms};
 
 // The longest line a watch's body may send, and an Argo CD stream's: Go's scanner buffers.
 static constexpr size_t watch_line_max = (size_t)4 << 20;
@@ -164,33 +177,68 @@ STATUS enum status cluster_watch_apps(struct cluster_watch *w, struct cluster_ap
     return status_ok;
 }
 
+// The run's cancel, which retry's pauses follow: its end ends them.
+static bool run_ended(void *run) {
+    return netclient_cancel_ended(run) != netclient_ended_not;
+}
+
+static bool run_pause(void *run, uint64_t ms) {
+    return netclient_cancel_sleep(run, ms) != netclient_ended_not;
+}
+
+static const struct retry_follow follows_run = {.ended = run_ended, .pause = run_pause};
+
+// One try at the watch: a list and its watches, until it is no longer wanted, or fails.
+struct reaching {
+    struct cluster_watch *w;
+    struct netclient_cancel *run;
+    bool lasted; // it failed after following the cluster for a while: start again from the first pause
+};
+
+static enum retry_try reach_once(void *context, uint32_t attempt, struct error *err) {
+    (void)attempt;
+    struct reaching *r = context;
+    if (!r->w->hooks.wanted(r->w->hooks.ctx)) {
+        return retry_done;
+    }
+    uint64_t started = platform_timer_ms();
+    struct cluster_failure f = {0};
+    enum status ended = cluster_watch_session(r->w, r->run, &f);
+    if (netclient_cancel_ended(r->run) != netclient_ended_not || ended == status_ok || f.expired) {
+        return retry_done;
+    }
+    cluster_watch_forget(r->w, &f.err);
+    if (platform_timer_ms() - started > retry_most_ms) {
+        r->lasted = true;
+        return retry_done;
+    }
+    *err = f.err;
+    return retry_again;
+}
+
 void cluster_watch_run(struct cluster_watch *w, struct netclient_cancel *run) {
-    uint64_t pause = 1000;
+    struct retry_stop *stop = retry_stop_following(&follows_run, run);
     while (netclient_cancel_ended(run) == netclient_ended_not) {
         if (!w->hooks.wanted(w->hooks.ctx)) {
             cluster_watch_forget(w, nullptr);
             wait_for_wake(w, run);
             continue;
         }
-        uint64_t started = platform_timer_ms();
-        struct cluster_failure f = {0};
-        enum status ended = cluster_watch_session(w, run, &f);
-        if (netclient_cancel_ended(run) != netclient_ended_not) {
-            return;
-        }
-        if (ended == status_ok || f.expired) {
-            pause = 1000;
+        struct reaching r = {.w = w, .run = run};
+        struct error why;
+        if (retry_run(w->argo ? &reach_aks : &reach_home, stop, reach_once, &r, &why) != status_ok) {
+            if (netclient_cancel_ended(run) != netclient_ended_not) {
+                break;
+            }
+            cluster_watch_forget(w, &why);
+            wait_for_wake(w, run);
             continue;
         }
-        cluster_watch_forget(w, &f.err);
-        if (platform_timer_ms() - started > retry_most_ms) {
-            pause = 1000;
+        if (r.lasted && !retry_pause(stop, retry_first_ms)) {
+            break;
         }
-        if (netclient_cancel_sleep(run, pause) != netclient_ended_not) {
-            return;
-        }
-        pause = pause * 2 < retry_most_ms ? pause * 2 : retry_most_ms;
     }
+    retry_stop_free(stop);
 }
 
 void cluster_watch_forget(struct cluster_watch *w, const struct error *why) {
