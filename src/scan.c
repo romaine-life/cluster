@@ -1,6 +1,7 @@
 // Go's bufio.Scanner splitting lines, over a body as it arrives, and Go's strings.TrimSpace.
 #include <string.h>
 
+#include "base/utf8.h"
 #include "internal.h"
 
 void cluster_lines_init(struct cluster_lines *l, cluster_read_fn *read, void *ctx, size_t max) {
@@ -70,12 +71,6 @@ bool cluster_lines_next(struct cluster_lines *l, str *line) {
 
 // ---- Go's strings.TrimSpace
 
-// Go's unicode.IsSpace (Rust's char::is_whitespace: the same list).
-static bool is_space(uint32_t c) {
-    return (c >= 0x09 && c <= 0x0d) || c == 0x20 || c == 0x85 || c == 0xa0 || c == 0x1680 ||
-           (c >= 0x2000 && c <= 0x200a) || c == 0x2028 || c == 0x2029 || c == 0x202f || c == 0x205f || c == 0x3000;
-}
-
 // The character s starts with and its length, or false when s starts with no UTF-8.
 static bool first_char(str s, uint32_t *c, size_t *n) {
     if (s.len == 0) {
@@ -131,10 +126,10 @@ static bool last_char(str s, uint32_t *c, size_t *n) {
 str cluster_trim_space(str s) {
     uint32_t c;
     size_t n;
-    while (first_char(s, &c, &n) && is_space(c)) {
+    while (first_char(s, &c, &n) && utf8_is_space(c)) {
         s = str_slice(s, n, s.len - n);
     }
-    while (last_char(s, &c, &n) && is_space(c)) {
+    while (last_char(s, &c, &n) && utf8_is_space(c)) {
         s.len -= n;
     }
     return s;
