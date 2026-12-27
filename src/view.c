@@ -2,6 +2,7 @@
 // a line for each application, or for each fault; the one he is on is read whole beside it.
 #include <base/dates.h>
 #include <platform/core.h>
+#include <platform/system.h>
 #include <stdatomic.h>
 #include <view_kit_service.h>
 
