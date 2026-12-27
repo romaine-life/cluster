@@ -2,6 +2,7 @@
 #include <cluster/records.h>
 #include <language/test_backend.h>
 #include <platform/file.h>
+#include <platform/system.h>
 #include <serve.h>
 #include <test_harness.h>
 #include <view_kit_test.h>
