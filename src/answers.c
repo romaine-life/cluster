@@ -25,7 +25,7 @@ static str answer_time(struct allocator *a, str rfc3339) {
 }
 
 static str answer_pod_name(struct allocator *a, const struct cluster_pod *pod) {
-    return alloc_str_format(a, "%.*s/%.*s", CLUSTER_S(pod->namespace_), CLUSTER_S(pod->name));
+    return alloc_str_format(a, "%.*s/%.*s", CLUSTER_S(pod->namespace), CLUSTER_S(pod->name));
 }
 
 enum status cluster_apps_on(struct house_node *node, struct allocator *a, const struct cluster_apps_ask *in,
@@ -95,7 +95,7 @@ enum status cluster_show_on(struct house_node *node, struct allocator *a, const 
     }
     for (size_t i = 0; i < r.pods.len; i++) {
         const struct cluster_pod *pod = &r.pods.items[i];
-        if (out->app != nullptr ? str_eq(pod->namespace_, out->app->namespace_) : str_eq(answer_pod_name(a, pod), in->name)) {
+        if (out->app != nullptr ? str_eq(pod->namespace, out->app->namespace) : str_eq(answer_pod_name(a, pod), in->name)) {
             *(struct cluster_pod *)lang_list_push(a, &cluster_pod_desc, &out->pods) = *pod;
         }
     }

@@ -102,7 +102,7 @@ static void view_say(str key, const void *answer, struct buf *out) {
     }
     for (size_t i = 0; i < said->pods.len; i++) {
         const struct cluster_pod *pod = &said->pods.items[i];
-        buf_format(out, "%spod %.*s/%.*s\n", out->len > 0 ? "\n" : "", CLUSTER_S(pod->namespace_), CLUSTER_S(pod->name));
+        buf_format(out, "%spod %.*s/%.*s\n", out->len > 0 ? "\n" : "", CLUSTER_S(pod->namespace), CLUSTER_S(pod->name));
         view_line(out, "state", pod->what);
         view_time(out, "since", pod->since);
         view_line(out, "why", pod->says);
