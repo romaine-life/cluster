@@ -18,3 +18,6 @@ ix/sqlite
 ix/view-kit
 ix/tui
 ix/retry
+# The look at it in a page.
+ix/web-view
+ix/serve
