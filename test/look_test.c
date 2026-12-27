@@ -77,11 +77,17 @@ TEST(look) {
         buf_put(&out, (str){bytes, n});
         quiet = n == 0 ? quiet + 1 : 0;
     }
-    keep("the page's stream", buf_str(&out));
+    keep("the page's stream", str_slice(buf_str(&out), 0, 6000));
     CHECK(web_view_let_go(panes, 2000));
     platform_stream_close(&c);
     serve_stop(&s);
     web_view_free(panes);
+    line = (struct lang_line){};
+    vk_test_drop(&t);
+    buf_drop(&out), buf_drop(&wrong);
+    lang_alone_end(&alone);
+    lang_test_end(nullptr);
     (void)platform_stdout_write(buf_str(&said), &err);
+    buf_drop(&said);
     EXPECT(false); // so that its words are shown
 }
