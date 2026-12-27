@@ -20,8 +20,14 @@ session outside has already, and gives ix the file. So the view is as old as the
 - **No secret is in it:** the script lets out names, states, commits, times and the reasons for a fault, no pod's settings.
 - **Since when an application is out of step** Argo CD doesn't keep: it is since the first reading in a row that found it so.
 - **Its commit** is the one it should be at while it is in step, else the one last put there. In step, `changed by` is the last commit that changed anything of it.
+- **A last put that failed** is a fault while the application isn't in step. In step it only stands beside the list (`last put`); a job of
+  that put which failed is among the faults as its pod.
 - An application made of several sources shows its first. The house has none.
 - A pod's fault is shown with the applications of its namespace; two applications share one in `forgejo` and `roadmap`.
+
+**The database stays, once both big PCs have run a build with it.** Its first shape is on the log that all of ix's databases share, and a release that
+doesn't have it can stand still there: then ix takes no change to any database. So never revert the commit in ix/ix that brought it. To be rid of the tab
+take out the app alone (its line in `apps`; in `src/main.c` its rows in `apps[]` and `record_roles[]` and its `IX_RUN_ARGS_COUNT`).
 
 ## In a browser
 
