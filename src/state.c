@@ -1,6 +1,8 @@
 // What is said of an application, a pod and a time (state.h).
 #include "state.h"
 
+#include "cluster/types.inc"
+
 #include <base/dates.h>
 #include <platform/system.h>
 
