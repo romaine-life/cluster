@@ -24,6 +24,7 @@ static void answer(void *v, struct serve_request *req) { if (!web_view_answer(v,
 TEST(look) {
     struct error err;
     buf_init(&said, alloc_heap());
+    platform_saves_dir_for_test();
     struct lang_alone alone = {};
     struct house_host *host = lang_alone_start(&alone, &cluster_records_tables);
     CHECK(cluster_records_declare(host, &err) == status_ok);
