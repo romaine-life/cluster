@@ -61,6 +61,11 @@ enum status cluster_faults_on(struct house_node *node, struct allocator *a, cons
             struct buf why;
             buf_init(&why, a);
             cluster_why(&r.apps.items[i], &why);
+            for (size_t k = 0; k < r.pods.len && why.len == 0; k++) { // Argo CD says that it fails and not why: a pod does
+                if (str_eq(r.pods.items[k].namespace, r.apps.items[i].namespace)) {
+                    buf_format(&why, "pod %.*s: %.*s", CLUSTER_S(r.pods.items[k].name), CLUSTER_S(r.pods.items[k].what));
+                }
+            }
             *(struct cluster_fault_row *)lang_list_push(a, &cluster_fault_row_desc, &out->rows) =
                 (struct cluster_fault_row){.name = r.apps.items[i].name,
                                            .state = str_from(state.word),
