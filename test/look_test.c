@@ -15,7 +15,15 @@ static const char made_up[] = {
 static struct lang_line line;
 static struct buf said;
 static struct vk_view *look(void *of) { return vk_service_view_look(*(struct vk_service_view **)of); }
-static void keep(const char *what, str text) { buf_format(&said, "\n==== %s\n%.*s\n", what, (int)text.len, text.ptr); }
+static void keep(const char *what, str text) {
+    buf_format(&said, "\n==== %s\n", what);
+    for (size_t n = 0; text.len > 0; n++) {
+        const size_t end = str_find(text, STR("\n"));
+        const str l = str_slice(text, 0, end);
+        text = end < text.len ? str_slice(text, end + 1, SIZE_MAX) : STR("");
+        if (n < 16 || text.len == 0) { buf_put(&said, l); buf_put_byte(&said, '\n'); }
+    }
+}
 static void page_run(void *ctx, str address) {
     (void)ctx, (void)address;
     struct error err;
@@ -77,7 +85,7 @@ TEST(look) {
         buf_put(&out, (str){bytes, n});
         quiet = n == 0 ? quiet + 1 : 0;
     }
-    keep("the page's stream", str_slice(buf_str(&out), 0, 6000));
+    keep("the page's stream", out.len > 5000 ? str_slice(buf_str(&out), out.len - 5000, 5000) : buf_str(&out));
     CHECK(web_view_let_go(panes, 2000));
     platform_stream_close(&c);
     serve_stop(&s);
