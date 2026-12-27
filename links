@@ -1,3 +1,0 @@
-# The system libraries cluster's own code calls (the builder: a component's links file): the tests'
-# stand-in API's sockets.
-windows ws2_32

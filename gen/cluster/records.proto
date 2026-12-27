@@ -1,0 +1,44 @@
+// What the home cluster ran when somebody last read it, outside ix (tools/read-cluster.sh): one record, some 15 kB, put
+// whole by each reading. It holds no secret: names, states, commits and the cluster's own words for a fault.
+// Every time is RFC 3339, or empty where the cluster doesn't say it.
+syntax = "proto3";
+
+package cluster;
+
+// cluster.reading, keyed "home".
+message Reading {
+  option (record) = true;
+  option (given_key) = true;
+  string at = 1; // when the cluster was read
+  repeated App apps = 2;
+  repeated Pod pods = 3; // those that failed or don't run as they should, and no others
+}
+
+// One of Argo CD's applications.
+message App {
+  string name = 1;
+  string namespace = 2; // where its pods are, or empty: each of its objects names its own
+  string repo = 3;      // "nelsong6/forgejo"
+  string path = 4;      // the folder there
+  string branch = 5;
+  string sync = 6;      // Argo CD's: Synced, OutOfSync or Unknown
+  string health = 7;    // Argo CD's: Healthy, Progressing, Degraded, Suspended, Missing or Unknown
+  string health_since = 8;
+  string wanted = 9;    // the commit the cluster should be at
+  string deployed = 10; // the commit last put there
+  string deployed_at = 11;
+  string put = 12;      // how the last time it was put there went: Succeeded, Failed, Error or Running
+  string put_at = 13;   // when that ended
+  string put_says = 14;
+  repeated string conditions = 15; // what Argo CD says against it
+  repeated string differs = 16;    // the objects that aren't as the commit has them: "Deployment forgejo"
+  string differs_since = 17;       // ix's own: the first reading in a row that found it out of step
+}
+
+message Pod {
+  string namespace = 1;
+  string name = 2;
+  string what = 3;  // "failed", "isn't ready", "has no place" or the kubelet's word, such as CrashLoopBackOff
+  string says = 4;
+  string since = 5;
+}

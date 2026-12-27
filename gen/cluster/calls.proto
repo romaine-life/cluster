@@ -1,0 +1,65 @@
+// cluster's named calls: what its view shows, and a newer reading put in place of the one there is.
+syntax = "proto3";
+
+package cluster;
+
+import "records.proto";
+
+service Cluster {
+  // Each application, a line. Fails while ix has no reading.
+  rpc Apps(AppsAsk) returns (AppsAnswer);
+  // What isn't as it should be: applications, then pods. Fails while ix has no reading.
+  rpc Faults(FaultsAsk) returns (FaultsAnswer);
+  // One of either, whole.
+  rpc Show(ShowAsk) returns (ShowAnswer);
+  // The reading in place of the one there is; refused when it is no newer or has no application in it.
+  rpc Take(TakeAsk) returns (TakeAnswer) {
+    option (changes) = true;
+  }
+}
+
+message AppsAsk {}
+
+message AppRow {
+  string name = 1;
+  string state = 2;
+  string since = 3;
+  string commit = 4;
+  string repo = 5;
+}
+
+message AppsAnswer {
+  repeated AppRow rows = 1;
+}
+
+message FaultsAsk {}
+
+message FaultRow {
+  string name = 1; // an application's, or a pod's as <namespace>/<name>
+  string state = 2;
+  string since = 3;
+  string why = 4;
+}
+
+message FaultsAnswer {
+  repeated FaultRow rows = 1;
+}
+
+message ShowAsk {
+  string name = 1;
+}
+
+message ShowAnswer {
+  string at = 1;          // the reading's
+  App app = 2;            // or none
+  repeated Pod pods = 3;  // the one asked for, or those of the application's namespace
+}
+
+message TakeAsk {
+  Reading reading = 1;
+}
+
+message TakeAnswer {
+  uint64 apps = 1;
+  uint64 faults = 2;
+}
