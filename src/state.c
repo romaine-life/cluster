@@ -6,6 +6,12 @@
 #include <base/dates.h>
 #include <platform/system.h>
 
+// Argo CD keeps how the last put went, also once the commit that failed was taken back and all is in step again: then it
+// counts no more.
+static bool state_put_failed(const struct cluster_app *app) {
+    return !str_eq(app->sync, STR("Synced")) && (str_eq(app->put, STR("Failed")) || str_eq(app->put, STR("Error")));
+}
+
 struct cluster_state cluster_state_of(const struct cluster_app *app) {
     const str health = app->health, sync = app->sync;
     if (str_eq(health, STR("Degraded"))) {
@@ -14,7 +20,7 @@ struct cluster_state cluster_state_of(const struct cluster_app *app) {
     if (str_eq(health, STR("Missing"))) {
         return (struct cluster_state){"missing", app->health_since, true};
     }
-    if (str_eq(app->put, STR("Failed")) || str_eq(app->put, STR("Error"))) {
+    if (state_put_failed(app)) {
         return (struct cluster_state){"not put there", app->put_at, true};
     }
     if (str_eq(sync, STR("OutOfSync"))) {
@@ -54,7 +60,7 @@ static void state_put_line(struct buf *out, const char *before, str text) {
 void cluster_why(const struct cluster_app *app, struct buf *out) {
     struct buf why;
     buf_init(&why, alloc_heap());
-    if (!str_eq(app->put, STR("Succeeded"))) {
+    if (state_put_failed(app) || str_eq(app->put, STR("Running"))) {
         state_put_line(&why, "", app->put_says);
     }
     for (size_t i = 0; i < app->conditions.len; i++) {
