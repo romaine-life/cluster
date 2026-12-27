@@ -17,7 +17,7 @@ static struct lang_line line;
 
 static int take(const char *text) {
     struct error err;
-    CHECK(platform_file_write(STR(FILE_AT), str_from(text), &err) == status_ok);
+    EXPECT(platform_file_write(STR(FILE_AT), str_from(text), &err) == status_ok);
     struct buf out, err_out;
     buf_init(&out, alloc_heap());
     buf_init(&err_out, alloc_heap());
